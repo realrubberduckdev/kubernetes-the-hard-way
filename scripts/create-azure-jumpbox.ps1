@@ -1,19 +1,16 @@
 # Provisions the jumpbox described in docs\01-prerequisites.md.
-param(
-    [string]$Location = "uksouth",
-    [string]$ResourceGroup = "kubernetes-hard-way"
-)
+$Config = Import-PowerShellDataFile -Path "$PSScriptRoot\azure-config.psd1" -ErrorAction Stop
 
-az group create --name $ResourceGroup --location $Location --output none
+az group create --name $Config.ResourceGroup --location $Config.Location --output none
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-az network vnet create --resource-group $ResourceGroup --name kubernetes-vnet `
-    --address-prefixes 10.0.0.0/16 --subnet-name default --subnet-prefixes 10.0.0.0/24 --output none
+az network vnet create --resource-group $Config.ResourceGroup --name $Config.VnetName `
+    --address-prefixes $Config.VnetPrefix --subnet-name $Config.SubnetName --subnet-prefixes $Config.SubnetPrefix --output none
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-az vm create --resource-group $ResourceGroup --name jumpbox `
-    --image Debian:debian-12:12:latest --size Standard_B1s `
-    --vnet-name kubernetes-vnet --subnet default --public-ip-address jumpbox-ip --public-ip-sku Standard `
-    --admin-username azureuser --generate-ssh-keys `
-    --storage-sku Premium_LRS --os-disk-size-gb 64
+az vm create --resource-group $Config.ResourceGroup --location $Config.Location --name $Config.VmNames.Jumpbox `
+    --image $Config.Image --size $Config.JumpboxSize `
+    --vnet-name $Config.VnetName --subnet $Config.SubnetName --public-ip-address $Config.JumpboxPublicIp --public-ip-sku Standard `
+    --admin-username $Config.AdminUsername --generate-ssh-keys `
+    --storage-sku $Config.StorageSku --os-disk-size-gb $Config.OsDiskSizeGb
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
